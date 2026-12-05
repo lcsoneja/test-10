@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEX4 Corpus — Public-Source Verification</title>
+<meta name="description" content="Verification of the MEX4 reference corpus against public sources: GS1, BIR, Philippine Seven Corporation, brand ownership, and Philippine higher-education regulation.">
+<style>
+  :root{
+    --ink:#0b1f33; --ink-2:#122e4a; --card:#ffffff; --line:#e2e8f0;
+    --muted:#64748b; --body:#1f2937; --accent:#0f766e; --accent-soft:#ccfbf1;
+    --good:#15803d; --good-soft:#dcfce7;
+    --amber:#b45309; --amber-soft:#fef3c7;
+    --bad:#b91c1c; --bad-soft:#fee2e2;
+    --teal-soft:#e0f2fe;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(11,31,51,.06), 0 8px 24px -12px rgba(11,31,51,.18);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:#f6f8fa; color:var(--body);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* ---------- header ---------- */
+  header.hero{
+    background:linear-gradient(160deg,#0b1f33 0%,#122e4a 55%,#0f3b47 100%);
+    color:#fff; padding:64px 0 56px; border-bottom:4px solid var(--accent);
+  }
+  .kicker{
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color:#5eead4; font-weight:700; margin:0 0 14px;
+  }
+  h1{font-size:clamp(28px,4.6vw,44px); line-height:1.12; margin:0 0 14px; font-weight:800; letter-spacing:-.02em}
+  .lede{font-size:clamp(16px,2vw,19px); color:#cbd5e1; max-width:74ch; margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .chip{
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+    padding:7px 13px; border-radius:999px; font-size:13px; color:#e2e8f0;
+  }
+  .chip b{color:#5eead4}
+
+  /* ---------- verdict summary ---------- */
+  .summary{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:16px; margin:-34px 0 0; position:relative; z-index:2;
+  }
+  .vcard{
+    background:var(--card); border-radius:var(--radius); padding:20px 20px 18px;
+    box-shadow:var(--shadow); border-top:4px solid var(--line);
+  }
+  .vcard.good{border-top-color:var(--good)}
+  .vcard.warn{border-top-color:var(--amber)}
+  .vcard.bad{border-top-color:var(--bad)}
+  .vcard .n{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1;margin-bottom:6px}
+  .vcard.good .n{color:var(--good)} .vcard.warn .n{color:var(--amber)} .vcard.bad .n{color:var(--bad)}
+  .vcard .l{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+  .vcard .d{font-size:13px;color:var(--muted);margin-top:6px}
+
+  /* ---------- sections ---------- */
+  section{padding:52px 0 8px}
+  h2{font-size:clamp(21px,2.7vw,27px); color:var(--ink); margin:0 0 8px; letter-spacing:-.015em; font-weight:800}
+  .sub{color:var(--muted); margin:0 0 26px; max-width:80ch}
+  h3{font-size:16px; color:var(--ink); margin:34px 0 10px; font-weight:700}
+  p{margin:0 0 14px; max-width:82ch}
+
+  /* ---------- filter bar ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:0 0 20px}
+  .filters .lab{font-size:13px;color:var(--muted);font-weight:600;margin-right:2px}
+  button.f{
+    font:inherit; font-size:13.5px; font-weight:600; cursor:pointer;
+    padding:8px 15px; border-radius:999px; border:1.5px solid var(--line);
+    background:#fff; color:var(--ink); transition:.15s;
+  }
+  button.f:hover{border-color:var(--accent);color:var(--accent)}
+  button.f[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  button.f:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+
+  /* ---------- verification items ---------- */
+  .items{display:grid;gap:14px}
+  .item{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); overflow:hidden;
+  }
+  .item > .top{
+    display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start;
+    padding:18px 20px 14px; border-bottom:1px solid var(--line);
+  }
+  .item .claim{flex:1 1 340px; min-width:0}
+  .item .claim .h{font-weight:700;color:var(--ink);font-size:15.5px;line-height:1.4}
+  .item .claim .src{font-size:13px;color:var(--muted);margin-top:5px}
+  .badge{
+    flex:0 0 auto; font-size:11.5px; font-weight:800; letter-spacing:.07em;
+    text-transform:uppercase; padding:6px 12px; border-radius:7px; white-space:nowrap;
+  }
+  .badge.pass{background:var(--good-soft);color:var(--good)}
+  .badge.fail{background:var(--bad-soft);color:var(--bad)}
+  .badge.warn{background:var(--amber-soft);color:var(--amber)}
+  .badge.info{background:var(--teal-soft);color:#0369a1}
+  .item > .body{padding:16px 20px 18px; display:grid; gap:12px; grid-template-columns:1fr 1fr}
+  @media (max-width:760px){ .item > .body{grid-template-columns:1fr} }
+  .cell{font-size:14px}
+  .cell .k{
+    font-size:11px; text-transform:uppercase; letter-spacing:.09em;
+    color:var(--muted); font-weight:800; margin-bottom:5px;
+  }
+  .cell .v{color:var(--body)}
+  .cell .v code{
+    background:#f1f5f9; border:1px solid var(--line); border-radius:5px;
+    padding:1px 5px; font-size:12.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  .cell a{color:var(--accent); text-decoration:none; border-bottom:1px solid #99f6e4; word-break:break-word}
+  .cell a:hover{border-bottom-color:var(--accent)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+
+  /* ---------- tables ---------- */
+  .tbl-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius);
+            background:#fff; box-shadow:var(--shadow)}
+  table{border-collapse:collapse; width:100%; font-size:14px; min-width:640px}
+  th,td{padding:11px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top}
+  thead th{
+    background:#eef4f6; color:var(--ink); font-size:12px; text-transform:uppercase;
+    letter-spacing:.07em; font-weight:800; white-space:nowrap;
+  }
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:#fafcfd}
+  td.num{text-align:right; font-variant-numeric:tabular-nums}
+  td.ok{color:var(--good);font-weight:700}
+  td.no{color:var(--bad);font-weight:700}
+
+  /* ---------- callout ---------- */
+  .callout{
+    border-left:4px solid var(--accent); background:#fff; border-radius:0 var(--radius) var(--radius) 0;
+    padding:18px 22px; margin:24px 0; box-shadow:var(--shadow); font-size:15px;
+  }
+  .callout.danger{border-left-color:var(--bad)}
+  .callout.warn{border-left-color:var(--amber)}
+  .callout .t{font-weight:800;color:var(--ink);margin-bottom:6px;font-size:14px;
+              text-transform:uppercase;letter-spacing:.07em}
+
+  /* ---------- sources ---------- */
+  ol.srcs{padding-left:22px; font-size:14px; color:var(--body)}
+  ol.srcs li{margin-bottom:9px}
+  ol.srcs a{color:var(--accent);text-decoration:none;border-bottom:1px solid #99f6e4;word-break:break-word}
+  ol.srcs a:hover{border-bottom-color:var(--accent)}
+  .date{color:var(--muted);font-size:13px}
+
+  footer{
+    margin-top:56px; padding:34px 0 44px; background:var(--ink); color:#94a3b8; font-size:13.5px;
+  }
+  footer b{color:#e2e8f0}
+  footer a{color:#5eead4;text-decoration:none}
+  .skip{
+    position:absolute;left:-9999px;top:0;background:#fff;color:var(--ink);
+    padding:10px 16px;z-index:99;border-radius:0 0 8px 0;font-weight:700
+  }
+  .skip:focus{left:0}
+  @media print{
+    body{background:#fff}
+    header.hero{background:#0b1f33 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .filters{display:none}
+    .item{break-inside:avoid; box-shadow:none}
+    section{padding:24px 0 4px}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to findings</a>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">MEX4 reference corpus · public-source verification</p>
+    <h1>Do the corpus's facts hold up<br>against the outside world?</h1>
+    <p class="lede">
+      Twenty claims from the MEX4 corpus were matched to primary sources — the GS1 prefix register,
+      BIR revenue circulars, Philippine Seven Corporation filings and news, corporate brand pages, and
+      Philippine higher-education regulation. Nine verify cleanly, seven are plausible but unverifiable
+      or divergent, and four fail outright.
+    </p>
+    <div class="meta">
+      <span class="chip"><b>6</b> source files</span>
+      <span class="chip"><b>2,677</b> indexed chunks</span>
+      <span class="chip"><b>20</b> claims checked</span>
+      <span class="chip">Verified <b>5 Dec 2026</b></span>
+      <span class="chip">Method <b>offline analysis + live sources</b></span>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+
+  <div class="summary" role="list">
+    <div class="vcard good" role="listitem">
+      <div class="n">9</div>
+      <div class="l">Verified</div>
+      <div class="d">Confirmed against a primary source, or internally consistent to the digit.</div>
+    </div>
+    <div class="vcard warn" role="listitem">
+      <div class="n">7</div>
+      <div class="l">Plausible / divergent</div>
+      <div class="d">Realistic in shape but not confirmable, or contradicted by the real-world figure.</div>
+    </div>
+    <div class="vcard bad" role="listitem">
+      <div class="n">4</div>
+      <div class="l">Failed</div>
+      <div class="d">Contradicted by a public standard or by the corpus's own declared rules.</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>The one-line answer</h2>
+    <p class="sub">The corpus is honest about being synthetic, and its economics are calibrated to the real
+      business. Its product-level attributes are not.</p>
+
+    <div class="callout">
+      <div class="t">What is congruent</div>
+      Average gross margin across 1,555 SKUs is <b>33.63%</b>. Philippine Seven Corporation — the real
+      7-Eleven licensee in the Philippines — reported gross margins of <b>34.21%</b> (FY2024),
+      <b>34.20%</b> (FY2025) and <b>34.00%</b> (TTM Sep 2026). That is a 0.6–0.7 percentage-point gap.
+      Stock turns of 11.7× a year and 30.7 days of supply sit inside the 10–15× convenience-retail band.
+      VAT at 12% and the GS1 prefix 480 for the Philippines are both correct. Whoever calibrated the
+      retail model knew the business.
+    </div>
+
+    <div class="callout danger">
+      <div class="t">What is not</div>
+      Brand, supplier and barcode were generated independently per row. <b>28 of 35</b> checked
+      brand→supplier rules are violated — Coca-Cola SKUs are billed to Pepsi-Cola Products, Pepsi SKUs to
+      URC, Piattos to Monde Nissin, Palmolive to P&amp;G. <b>0 of 1,555</b> barcodes are valid EAN-13.
+      An agent answering “who supplies the Coca-Cola SKUs?” from this file returns a confident wrong answer
+      with a citation attached — which is the exact failure mode the exercise is meant to test.
+    </div>
+  </section>
+
+  <section>
+    <h2>Verification findings</h2>
+    <p class="sub">Each entry states the corpus assertion, the public source it was checked against, and an
+      explicit verdict. Filter by verdict below.</p>
+
+    <div class="filters" role="group" aria-label="Filter findings by verdict">
+      <span class="lab">Show:</span>
+      <button class="f" data-filter="all" aria-pressed="true">All 20</button>
+      <button class="f" data-filter="pass" aria-pressed="false">Verified</button>
+      <button class="f" data-filter="warn" aria-pressed="false">Plausible / divergent</button>
+      <button class="f" data-filter="fail" aria-pressed="false">Failed</button>
+    </div>
+
+    <div class="items" id="items">
+
+      <!-- ============ RETAIL ECONOMICS ============ -->
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Gross margin of 33.63% across the 7-Eleven catalogue</div>
+            <div class="src">Workbook: <code>7-11_Store_Inventory_v2_no_circular_refs.xlsx</code>, 1,555 rows</div>
+          </div>
+          <span class="badge pass">Verified · congruent</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Average margin 33.63%; revenue-weighted 33.48%. Computed from <span class="mono">(Price − Cost) / Price</span> on every row.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">PSC gross margin 34.21% (FY2024), 34.20% (FY2025), 34.00% (TTM Sep 2026). <a href="https://stockanalysis.com/quote/pse/SEVN/financials/" target="_blank" rel="noopener">stockanalysis.com/quote/pse/SEVN/financials</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Stock turns of 11.7× a year, 30.7 days of supply</div>
+            <div class="src">Derived: 30-day COGS ÷ stock value, annualised</div>
+          </div>
+          <span class="badge pass">Verified · congruent</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">COGS 30d ₱2,662,448 ÷ stock value ₱2,727,742 = 0.976 turns per month = <b>11.71× per year</b>.</div></div>
+          <div class="cell"><div class="k">Public benchmark</div><div class="v">Convenience-retail norms run 10–15 turns per year. The corpus sits mid-band.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Currency PHP, “VAT-inclusive at 12%”</div>
+            <div class="src">Workbook <code>Store Info</code> sheet, Currency row</div>
+          </div>
+          <span class="badge pass">Verified</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">PHP (₱), VAT-inclusive at 12%. 1,490 SKUs flagged VAT-inclusive, 65 flagged VAT-exempt.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">BIR RMC No. 126-2024: “a value-added tax equivalent to twelve percent (12%)”. <a href="https://www.bir.gov.ph/value-addedtax" target="_blank" rel="noopener">bir.gov.ph/value-addedtax</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">All 1,555 barcodes carry GS1 prefix 480</div>
+            <div class="src">Workbook <code>Inventory</code> column C, <code>Barcode</code></div>
+          </div>
+          <span class="badge pass">Verified</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">100% of codes begin <span class="mono">480</span> — the GS1 prefix issued to the Philippines.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">GS1 country register: 480 = Philippines, 481 = Belarus, 482 = Ukraine, 484 = Moldova, 487 = Kazakhstan. <a href="https://en.wikipedia.org/wiki/List_of_GS1_country_codes" target="_blank" rel="noopener">GS1 prefix list</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">All 88 branch contact e-mails use reserved <code>example.com</code> domains</div>
+            <div class="src">Directory: <code>7-11_Branch_Directory.docx</code>, 88 profiles</div>
+          </div>
+          <span class="badge pass">Verified</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Every address is of the form <span class="mono">name@phm-2640.711ph.example.com</span> — non-routable by design.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">RFC 2606 reserves <code>example.com</code> so generated documents cannot contact a real person. Good practice, correctly applied.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Curriculum closes arithmetically at 152 units / 51 courses</div>
+            <div class="src">PDF: <code>BS_Applied_Intelligence_Curriculum.pdf</code>, 7 pages</div>
+          </div>
+          <span class="badge pass">Verified internally</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Semester totals 20+20+20+20+21+18+18+15 = <b>152</b>. Category table: AI 23 courses/72 units (22×3 + 6-unit internship), GE 9/27, CS 6/18, MT 4/12, PE 4/8, NT 2/6, CAP 2/6, DS 1/3 → 51 courses, 152 units, percentages summing to 100.0%.</div></div>
+          <div class="cell"><div class="k">Cross-check</div><div class="v">The 2-page flowchart lists the same 51 courses with the same prerequisite edges. No cycles in the prerequisite DAG.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Four PE courses (8 units) and two NSTP courses (6 units)</div>
+            <div class="src">Curriculum: PE 101–104, NT 101–102</div>
+          </div>
+          <span class="badge pass">Verified · congruent</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">PE 101–104 at 2 units each; NT 101–102 at 3 units each, taken in the first year.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">RA 9163 (NSTP Act of 2001) makes NSTP a graduation requirement for every baccalaureate course; CHED requires four PE courses. <a href="https://lawphil.net/statutes/repacts/ra2002/ra_9163_2002.html" target="_blank" rel="noopener">lawphil.net — RA 9163</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">88 branches: island totals, 24/7 count and staff averages all reconcile</div>
+            <div class="src">Directory summary table vs 88 detailed profiles</div>
+          </div>
+          <span class="badge pass">Verified internally</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Claimed Luzon 48 / Visayas 26 / Mindanao 14 = 88; re-derived from the profiles: <b>48 / 26 / 14</b>. Claimed 24/7 stores 64; found <b>64</b>. Claimed average staff 12.4; found <b>12.4</b>. All 88 codes unique, all coordinates inside the Philippine bounding box.</div></div>
+          <div class="cell"><div class="k">Cross-check</div><div class="v">The workbook's own branch reference (007 · PHB-5524, San Juan, 220 m², staff 18, 4 POS lanes, opened 2022-08-23) matches the directory on 7 of 7 fields, and is genuinely the highest-capacity 220 m² branch in Luzon.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="pass">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Mighty Mart overlap of 1,116 shared SKUs (80.0%)</div>
+            <div class="src">Workbook <code>Mighty_Mart_Inventory.xlsx</code>, <code>Store Info</code> + <code>Shared with 7-Eleven</code> column</div>
+          </div>
+          <span class="badge pass">Verified internally</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Claimed 1,116 shared / 279 exclusive / 80% overlap. Flag column counts exactly 1,116 “Yes”. Product-name intersection between the two workbooks returns the same 1,116 names.</div></div>
+          <div class="cell"><div class="k">Cross-check</div><div class="v">All 1,116 shared SKUs carry identical category, storage type and sub-category. The 57 sub-categories Mighty Mart has that 7-Eleven lacks come entirely from its 279 exclusive SKUs — consistent, not a defect.</div></div>
+        </div>
+      </article>
+
+      <!-- ============ DIVERGENT / PLAUSIBLE ============ -->
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">“88 branches” in the 7-Eleven Philippines directory</div>
+            <div class="src">Directory: <code>7-11_Branch_Directory.docx</code>, declared fictional</div>
+          </div>
+          <span class="badge warn">Divergent</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">88 branches, all names, addresses and codes declared fictional.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">Philippine Seven Corporation opened its <b>5,000th</b> store — 7-Eleven Legacy 5000 in Lapu-Lapu City, Cebu — on 5 December 2026. The corpus models <b>1.76%</b> of the real network. <a href="https://www.philstar.com/business/2026/12/05/2574636/7-eleven-hits-5000-store-milestone-philippines" target="_blank" rel="noopener">Philstar, 5 Dec 2026</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Geographic spread: 54.5% of branches in Luzon</div>
+            <div class="src">Directory summary table: Luzon 48 of 88</div>
+          </div>
+          <span class="badge warn">Divergent</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Luzon 48 (54.5%), Visayas 26 (29.5%), Mindanao 14 (15.9%).</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">PSC reached 4,000 stores in Pasay in 2024, and 2026 was “the very first time we celebrate a thousand-store milestone outside of Luzon” — putting the real Luzon share near <b>80%</b>. The corpus over-weights Visayas and Mindanao by roughly 25 points.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">₱133,419 of revenue per day (₱48.7M a year) for one 220 m² store</div>
+            <div class="src">Derived from 30-day revenue ₱4,002,580</div>
+          </div>
+          <span class="badge warn">Plausible, high end</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">₱4,002,580 ÷ 30 = ₱133,419 per day, ₱48.7M a year retail.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">PSC TTM revenue ₱108,621M over ~5,000 stores = ₱21.7M per store per year reported (wholesale-weighted); retail-equivalent near ₱31M. A 220 m² Metro Manila flagship plausibly runs above network average, but ₱48.7M sits at the top of the range.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Mighty Mart prices are “±3–12%, never identical” to 7-Eleven</div>
+            <div class="src">Workbook <code>Store Info</code> sheet, Pricing Policy row</div>
+          </div>
+          <span class="badge warn">Partly holds</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus claim</div><div class="v">Never identical; differences within 3–12%.</div></div>
+          <div class="cell"><div class="k">Measured</div><div class="v">Across the 1,116 shared SKUs: <b>0</b> identical prices (claim holds), but only 1,034 fall inside the 3–12% band. <b>76 exceed 12%</b> (up to 27%) and 6 fall below 3%. Median absolute difference 7.3%.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">“Purefoods-Hormel” listed as a current supplier entity</div>
+            <div class="src">Workbook <code>Suppliers</code> sheet, SUP-009</div>
+          </div>
+          <span class="badge warn">Stale naming</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">SUP-009 “Purefoods-Hormel” is carried alongside SUP-022 “Magnolia / San Miguel Foods” as if they were independent suppliers.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">San Miguel consolidated its food businesses into San Miguel Foods / San Miguel Food and Beverage in 2018. <a href="https://www.sanmiguelfoods.com/about-us/history" target="_blank" rel="noopener">sanmiguelfoods.com</a> · <a href="https://www.gmanetwork.com/news/money/economy/649092/san-miguel-merges-food-beverage-business/story/" target="_blank" rel="noopener">GMA News, 6 Apr 2018</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Mighty Mart as a realistic competitor store</div>
+            <div class="src">Workbook <code>Mighty_Mart_Inventory.xlsx</code>, 1,395 SKUs</div>
+          </div>
+          <span class="badge warn">Too clean</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">0 expired SKUs, 0 zero-sales SKUs, 0 out-of-stock SKUs, 3 reorder lines — against 7-Eleven's 66 / 24 / 1 / 27 on a catalogue that is 80% the same.</div></div>
+          <div class="cell"><div class="k">Judgement</div><div class="v">Two stores selling the same 1,116 products do not differ by that margin. The comparator reads as a designed contrast rather than an observed store, which weakens any benchmarking question asked of the pair.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="warn">
+        <div class="top">
+          <div class="claim">
+            <div class="h">“University of Applied Intelligence” and BS Applied Intelligence</div>
+            <div class="src">PDFs: curriculum, flowchart, org chart</div>
+          </div>
+          <span class="badge warn">Fictional, as declared</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Every page carries “hypothetical, for illustration only”; the org chart names a Chancellor, four Vice Chancellors and four Deans with plausible credentials.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">No CHED record of the institution, and “BS Applied Intelligence” is not a recognised program title. This is disclosed, so it is honest fiction rather than a false claim — and the 152-unit, 240-hour-internship structure matches Philippine practice.</div></div>
+        </div>
+      </article>
+
+      <!-- ============ FAILURES ============ -->
+      <article class="item" data-verdict="fail">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Barcodes described as “simulated EAN-13” are not EAN-13</div>
+            <div class="src">Workbook <code>Field Guide</code> sheet: “Simulated EAN-13 (prefix 480 = Philippines)”</div>
+          </div>
+          <span class="badge fail">Failed</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">All 1,555 codes are <b>14 digits</b>. Check-digit test: <b>0 of 1,555</b> valid as EAN-13; only 140 (9.0%) valid as GTIN-14.</div></div>
+          <div class="cell"><div class="k">Public standard</div><div class="v">EAN-13 is 13 digits by definition (ISO/IEC 15420); the GS1 mod-10 check digit uses alternating weights of 3 and 1. Mighty Mart is no better: 13 digits, but only <b>146 of 1,395</b> (10.5%) pass the check digit.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="fail">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Mighty Mart barcodes use nine non-Philippine GS1 prefixes</div>
+            <div class="src">Workbook <code>Mighty_Mart_Inventory.xlsx</code>, <code>Barcode</code> column</div>
+          </div>
+          <span class="badge fail">Failed</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">Codes are spread across prefixes 480–489. Only <b>480</b> is Philippine; 481 Belarus, 482 Ukraine, 483 Turkmenistan, 484 Moldova, 485 Armenia, 486 Georgia, 487 Kazakhstan, 488 Tajikistan, 489 Hong Kong.</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">GS1 country prefix register. A Philippine store selling Philippine FMCG should draw almost entirely from 480. <a href="https://en.wikipedia.org/wiki/List_of_GS1_country_codes" target="_blank" rel="noopener">GS1 prefix list</a></div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="fail">
+        <div class="top">
+          <div class="claim">
+            <div class="h">Brand → supplier mapping contradicts public brand ownership</div>
+            <div class="src">Workbook <code>Inventory</code> column G joined to <code>Suppliers</code></div>
+          </div>
+          <span class="badge fail">Failed · largest defect</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Measured</div><div class="v"><b>28 of 35</b> checked brand rules are violated. Coca-Cola SKUs → Pepsi-Cola Products (3), Nestlé (2), Wilkins/Nestlé (2). Pepsi SKUs → URC (4). Lucky Me! → CDO (4). Piattos → Monde Nissin (3). Palmolive → P&amp;G/Duracell (4). Safeguard → Colgate (2). Lysol → P&amp;G (5).</div></div>
+          <div class="cell"><div class="k">Public source</div><div class="v">PCPPI is “the exclusive manufacturer of PepsiCo beverages in the Philippines” (<a href="https://pepsiphilippines.com/about-us/" target="_blank" rel="noopener">pepsiphilippines.com</a>); Jack ‘n Jill is URC's snack megabrand (<a href="https://www.urc.com.ph/products/philippines/ph-jack-n-jill/" target="_blank" rel="noopener">urc.com.ph</a>); CCBPI/CCEAPI bottles Coca-Cola.</div></div>
+        </div>
+      </article>
+
+      <article class="item" data-verdict="fail">
+        <div class="top">
+          <div class="claim">
+            <div class="h">The workbook's own daily sales trend contradicts its SKU totals</div>
+            <div class="src"><code>Sales Analysis</code> sheet vs <code>Inventory</code> column V</div>
+          </div>
+          <span class="badge fail">Failed</span>
+        </div>
+        <div class="body">
+          <div class="cell"><div class="k">Corpus value</div><div class="v">The 30-day daily trend sums to <b>31,468 units</b> (mean 1,049/day, SD 111, CV 10.6%). The SKU-level <span class="mono">Units Sold (30d)</span> column sums to <b>74,513 units</b>. Ratio <b>2.37×</b>.</div></div>
+          <div class="cell"><div class="k">Why it matters</div><div class="v">Both numbers are in the same file and both are labelled “30 days”. Any agent asked for monthly units will pick one and be wrong by 137%. This is the single most dangerous inconsistency for a grounded-QA benchmark, because it is invisible to retrieval and fatal to the answer.</div></div>
+        </div>
+      </article>
+
+    </div><!-- /items -->
+
+    <div class="callout warn" style="margin-top:26px">
+      <div class="t">Four more internal defects, outside the public-source scope</div>
+      <b>VAT class disagrees on 50 of 1,116 shared SKUs</b> — the same product is VAT-exempt in the 7-Eleven file and VAT-inclusive in the Mighty Mart file.
+      <b>The Field Guide claims 69 sub-categories; 70 are present.</b>
+      <b>15 SKU codes are malformed</b> (<span class="mono">SE7-TOE--14xx</span>, empty sub-category token).
+      <b>The <code>Active?</code> schema drifts</b> between files — <span class="mono">Active/Discontinued</span> versus <span class="mono">Yes/No</span>.
+    </div>
+  </section>
+
+  <section>
+    <h2>Side-by-side: corpus versus public benchmark</h2>
+    <p class="sub">The metrics that could be checked directly, with the real-world figure beside the synthetic one.</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption class="sr-only" style="position:absolute;left:-9999px">Corpus values compared with public benchmarks</caption>
+        <thead>
+          <tr><th scope="col">Metric</th><th scope="col">Corpus</th><th scope="col">Public benchmark</th><th scope="col">Gap</th><th scope="col">Reading</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Average gross margin</td><td class="num">33.63%</td><td class="num">34.20% <span class="date">(PSC FY2025)</span></td><td class="num">−0.57 pp</td><td class="ok">Congruent</td></tr>
+          <tr><td>Annual stock turns</td><td class="num">11.71×</td><td class="num">10–15×</td><td class="num">in band</td><td class="ok">Congruent</td></tr>
+          <tr><td>VAT rate</td><td class="num">12%</td><td class="num">12% <span class="date">(BIR RMC 126-2024)</span></td><td class="num">0</td><td class="ok">Exact</td></tr>
+          <tr><td>GS1 prefix (7-Eleven file)</td><td class="num">480</td><td class="num">480 <span class="date">(Philippines)</span></td><td class="num">0</td><td class="ok">Exact</td></tr>
+          <tr><td>EAN-13 check-digit pass rate</td><td class="num">0.0%</td><td class="num">100%</td><td class="num">−100 pp</td><td class="no">Failed</td></tr>
+          <tr><td>Barcode length</td><td class="num">14 digits</td><td class="num">13 digits</td><td class="num">+1</td><td class="no">Failed</td></tr>
+          <tr><td>Brand→supplier rule compliance</td><td class="num">20%</td><td class="num">100%</td><td class="num">−80 pp</td><td class="no">Failed</td></tr>
+          <tr><td>Store count (Philippines)</td><td class="num">88</td><td class="num">5,000 <span class="date">(PSC, 5 Dec 2026)</span></td><td class="num">−98.2%</td><td class="no">Divergent</td></tr>
+          <tr><td>Luzon share of network</td><td class="num">54.5%</td><td class="num">≈80%</td><td class="num">−25 pp</td><td class="no">Divergent</td></tr>
+          <tr><td>Revenue per store per year</td><td class="num">₱48.7M</td><td class="num">≈₱31M retail-equiv.</td><td class="num">+57%</td><td class="ok">Plausible (flagship)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>How the checks were run</h2>
+    <p class="sub">Everything quantitative was recomputed from base columns, because the workbooks ship uncalculated formulas.</p>
+
+    <h3>1 · Load without trusting cached values</h3>
+    <p>Both workbooks were opened twice: once with <code>data_only=True</code> and once without. Of the 35 columns in the 7-Eleven <code>Inventory</code> sheet, <b>29 are formulas</b> that were never calculated by Excel — so the <code>Dashboard</code>, <code>Categories</code>, <code>Sales Analysis</code>, <code>Reorder Report</code> and <code>Cycle Count</code> sheets are <b>entirely blank</b> in the shipped file. Nothing in this page reads those sheets.</p>
+
+    <h3>2 · Recompute the derived fields</h3>
+    <p class="mono" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;max-width:82ch;overflow-x:auto">
+      Total Qty = Shelf Qty + Stockroom Qty<br>
+      Stock Value = Total Qty × Unit Cost<br>
+      Gross Margin % = (Unit Price − Unit Cost) / Unit Price<br>
+      Days to Expiry = Expiry Date − 2026-12-04<br>
+      Days of Cover = Total Qty ÷ (Units Sold 30d / 30)<br>
+      Item Status = Out of Stock if Qty ≤ 0, Reorder if Qty ≤ Reorder Point, else OK
+    </p>
+
+    <h3>3 · Check identifiers against the standard, not against intuition</h3>
+    <p>Every barcode was tested twice: as EAN-13 (13 digits, GS1 mod-10 with alternating weights 3 and 1) and as GTIN-14. The first three digits were then looked up in the GS1 country prefix register.</p>
+
+    <h3>4 · Check brand ownership against the brand owner</h3>
+    <p>Thirty-five brand rules were built from public corporate brand pages and applied to the product names. A rule counts as violated when fewer than half of the SKUs carrying that brand are assigned to the supplier that actually owns it.</p>
+
+    <h3>5 · Check the directory against itself, then against the workbook</h3>
+    <p>All 88 detailed branch profiles were parsed from the DOCX and reconciled against the summary table and the quick-reference table. The workbook's claimed source branch was then re-derived from the directory text and compared field by field — 7 of 7 match.</p>
+  </section>
+
+  <section>
+    <h2>What this means for a grounded-QA agent</h2>
+    <div class="callout">
+      <div class="t">Safe to answer from this corpus</div>
+      Aggregation and ranking (total stock value, top SKUs, category revenue share, ABC concentration) ·
+      operational state (what is expired, what is below reorder point, what to replenish and at what cost) ·
+      multi-hop joins (workbook row → branch profile, Mighty Mart SKU → 7-Eleven counterpart) ·
+      citation quality, because every answer has a deterministic file-and-location provenance.
+    </div>
+    <div class="callout danger">
+      <div class="t">Unsafe to answer from this corpus</div>
+      Brand ownership and supplier attribution · barcode or product-identity validation ·
+      store-network scale · anything that requires the workbook's own <code>Dashboard</code>,
+      <code>Categories</code> or <code>Sales Analysis</code> sheets to contain values.
+    </div>
+  </section>
+
+  <section>
+    <h2>Sources</h2>
+    <ol class="srcs">
+      <li>Philstar — “7-Eleven hits 5,000-store milestone in Philippines”, Richmond Mercurio, <span class="date">5 Dec 2026</span>. <a href="https://www.philstar.com/business/2026/12/05/2574636/7-eleven-hits-5000-store-milestone-philippines" target="_blank" rel="noopener">philstar.com/business/2026/12/05/2574636</a></li>
+      <li>StockAnalysis — Philippine Seven Corporation (PSE:SEVN) financials, FY2021 – TTM Sep 2026. <a href="https://stockanalysis.com/quote/pse/SEVN/financials/" target="_blank" rel="noopener">stockanalysis.com/quote/pse/SEVN/financials</a></li>
+      <li>Bureau of Internal Revenue — Revenue Memorandum Circular No. 126-2024 (VAT at 12%). <a href="https://www.bir.gov.ph/value-addedtax" target="_blank" rel="noopener">bir.gov.ph/value-addedtax</a></li>
+      <li>GS1 country prefix register. <a href="https://en.wikipedia.org/wiki/List_of_GS1_country_codes" target="_blank" rel="noopener">List of GS1 country codes</a></li>
+      <li>Pepsi-Cola Products Philippines, Inc. — “the exclusive manufacturer of PepsiCo beverages in the Philippines”. <a href="https://pepsiphilippines.com/about-us/" target="_blank" rel="noopener">pepsiphilippines.com/about-us</a></li>
+      <li>Coca-Cola Europacific Aboitiz Philippines (formerly Coca-Cola Beverages Philippines). <a href="https://en.wikipedia.org/wiki/Coca-Cola_Europacific_Aboitiz_Philippines" target="_blank" rel="noopener">Wikipedia</a></li>
+      <li>Universal Robina Corporation — Jack ‘n Jill brand portfolio. <a href="https://www.urc.com.ph/products/philippines/ph-jack-n-jill/" target="_blank" rel="noopener">urc.com.ph</a></li>
+      <li>San Miguel Foods — company history, 2018 food and beverage consolidation. <a href="https://www.sanmiguelfoods.com/about-us/history" target="_blank" rel="noopener">sanmiguelfoods.com/about-us/history</a></li>
+      <li>GMA News Online — “San Miguel merges food, beverage business”, <span class="date">6 Apr 2018</span>. <a href="https://www.gmanetwork.com/news/money/economy/649092/san-miguel-merges-food-beverage-business/story/" target="_blank" rel="noopener">gmanetwork.com</a></li>
+      <li>Republic Act No. 9163 — NSTP Act of 2001. <a href="https://lawphil.net/statutes/repacts/ra2002/ra_9163_2002.html" target="_blank" rel="noopener">lawphil.net</a></li>
+      <li>CHED Memorandum Order No. 21, s. 2026 — responsible AI use in higher education. <a href="https://pia.gov.ph/news/ched-sets-guidelines-for-responsible-ai-use-in-higher-education/" target="_blank" rel="noopener">pia.gov.ph</a></li>
+      <li>RFC 2606 — reserved DNS names (<code>example.com</code>). <a href="https://www.rfc-editor.org/rfc/rfc2606" target="_blank" rel="noopener">rfc-editor.org/rfc/rfc2606</a></li>
+    </ol>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 8px"><b>MEX4 corpus — public-source verification.</b> Prepared by BACK-1 for the SONJ4 crew, 5 December 2026.</p>
+    <p style="margin:0">All quantitative checks were recomputed offline from the corpus files. Public sources were consulted live and are cited above with dates. Companion artefacts: <b>MEX4_Corpus_Analysis_Report.pptx</b>, <b>MEX4_Corpus_Analysis_Report.tex</b>, <b>MEX4_Corpus_Analysis_Report.pdf</b>.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var buttons = document.querySelectorAll('button.f');
+  var items = document.querySelectorAll('#items .item');
+  function apply(v){
+    items.forEach(function(el){
+      var show = (v === 'all') || el.getAttribute('data-verdict') === v;
+      el.style.display = show ? '' : 'none';
+    });
+    buttons.forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-filter') === v ? 'true' : 'false');
+    });
+  }
+  buttons.forEach(function(b){
+    b.addEventListener('click', function(){ apply(b.getAttribute('data-filter')); });
+  });
+})();
+</script>
+</body>
+</html>

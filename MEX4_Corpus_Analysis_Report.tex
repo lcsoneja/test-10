@@ -1,0 +1,579 @@
+% =====================================================================
+%  MEX4 Reference Corpus - Analysis and Public-Source Verification
+%  SONJ4 / ME4  -  5 December 2026
+%  Compile:  pdflatex MEX4_Corpus_Analysis_Report.tex   (run twice)
+%  Requires: article, geometry, booktabs, longtable, xcolor, hyperref,
+%            array, tabularx, enumitem, titlesec, fancyhdr
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{0B1F33}
+\definecolor{accent}{HTML}{0F766E}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{alert}{HTML}{B91C1C}
+\definecolor{good}{HTML}{15803D}
+\definecolor{rule}{HTML}{CBD5E1}
+\definecolor{shade}{HTML}{F1F5F9}
+
+\titleformat{\section}{\normalfont\Large\bfseries\color{ink}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{ink}MEX4 Reference Corpus --- Analysis and Verification}
+\fancyhead[R]{\footnotesize\color{ink}SONJ4 / ME4}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+
+\newcommand{\pass}{\textcolor{good}{\textbf{PASS}}}
+\newcommand{\fail}{\textcolor{alert}{\textbf{FAIL}}}
+\newcommand{\stale}{\textcolor{amber}{\textbf{STALE}}}
+\newcommand{\verdict}[2]{\textcolor{#1}{\textbf{#2}}}
+\newcommand{\peso}{\textsc{php}\,}
+\newcommand{\php}[1]{\peso#1}
+
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=3pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.18}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title
+\begin{titlepage}
+\centering
+\vspace*{2.2cm}
+{\color{accent}\rule{\textwidth}{2pt}}\\[1.1cm]
+{\Huge\bfseries\color{ink} MEX4 Reference Corpus\par}
+\vspace{0.5cm}
+{\LARGE\color{ink} Structure, Analytics, and Public-Source Verification\par}
+\vspace{1.0cm}
+{\color{accent}\rule{\textwidth}{0.8pt}}\\[1.2cm]
+
+\begin{tabular}{@{}r@{\hspace{1.2em}}l@{}}
+\bfseries Prepared by & BACK-1, SONJ4 crew \\[3pt]
+\bfseries Date & 5 December 2026 \\[3pt]
+\bfseries Corpus & 6 files, 2{,}677 indexed chunks \\[3pt]
+\bfseries Scope & Corpus anatomy $\cdot$ quantitative analysis $\cdot$ internal \\
+ & consistency audit $\cdot$ external verification \\[3pt]
+\bfseries Companion & \texttt{MEX4\_Corpus\_Analysis\_Report.pptx} \\
+ & \texttt{corpus-verification.html} \\
+\end{tabular}
+
+\vfill
+\begin{minipage}{0.86\textwidth}
+\small\itshape
+Every figure in this report was computed from the corpus files themselves, not quoted from
+any summary. Derived fields were recomputed from base columns because the workbooks ship
+uncalculated formula cells. Public-source checks cite primary URLs; where a claim could not
+be verified against a primary source it is marked as such rather than asserted.
+\end{minipage}
+\vspace{1.2cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ================================================================ 1
+\section{Executive summary}
+
+The MEX4 corpus is a six-file, 2{,}677-chunk reference bundle built for a grounded
+document-QA exercise. It contains two synthetic retail inventory workbooks, an
+88-branch convenience-store directory, three PDFs describing a hypothetical university,
+and the project's own two-slide deck. Both workbooks declare themselves synthetic and
+seeded; the directory and the university PDFs carry explicit ``fictional / hypothetical''
+disclaimers.
+
+The corpus behaves very differently depending on which question is asked of it:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\rowcolor{shade}\bfseries Verdict & \bfseries Question and basis \\
+\midrule
+\verdict{good}{VERIFIED} &
+Is the corpus internally traceable? The 7-Eleven workbook claims to model branch 007 of
+the directory, and all seven checkable fields match. The curriculum's semester totals close
+arithmetically to the stated 152 units. The Mighty Mart overlap count is exact. \\
+\addlinespace
+\verdict{accent}{CONGRUENT} &
+Does the retail economics match reality? Average gross margin is 33.63\% against Philippine
+Seven Corporation's reported 34.21\% (FY2024) and 34.20\% (FY2025). Annual stock turns of
+11.7$\times$ sit inside the convenience-retail norm. VAT at 12\% and GS1 prefix 480 for the
+Philippines are both correct. \\
+\addlinespace
+\verdict{amber}{SUSPICIOUS} &
+Are the SKU-level attributes realistic? No. Twenty-eight of thirty-five checked
+brand$\rightarrow$supplier rules are violated, 0 of 1{,}555 barcodes are valid EAN-13, every
+category carries the same 33\% margin, and the workbook's own daily sales trend disagrees
+with its SKU totals by a factor of 2.37. \\
+\addlinespace
+\verdict{alert}{FAILED} &
+Would a fact-based agent be correct? On identifier and ownership questions, no. An agent
+answering ``who supplies the Coca-Cola SKUs?'' from this file returns a wrong answer with a
+confident citation. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent\textbf{Headline numbers.} 1{,}555 SKUs, 77{,}609 units on hand, \php{2{,}727{,}742}
+of stock at cost, \php{4{,}002{,}580} of 30-day revenue, 66 expired SKUs worth
+\php{106{,}618}, and 27 SKUs at or below their reorder point.
+
+% ================================================================ 2
+\section{Corpus anatomy}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+\rowcolor{shade}\bfseries File & \bfseries Type & \bfseries Volume & \bfseries Role \\
+\midrule
+\texttt{7-11\_Store\_Inventory\_v2\_no\_circular\_refs.xlsx} & XLSX & 1{,}555 SKU $\times$ 35 col, 10 sheets & Primary quantitative dataset \\
+\texttt{Mighty\_Mart\_Inventory.xlsx} & XLSX & 1{,}395 SKU $\times$ 34 col, 5 sheets & Comparator store \\
+\texttt{7-11\_Branch\_Directory.docx} & DOCX & 88 profiles, 2 tables & Organisational reference \\
+\texttt{BS\_Applied\_Intelligence\_Curriculum.pdf} & PDF & 7 pages, 51 courses, 152 units & Academic reference \\
+\texttt{BS\_Applied\_Intelligence\_Course\_Flowchart.pdf} & PDF & 2 pages, prerequisite DAG & Curriculum cross-check \\
+\texttt{UAI\_Org\_Chart.pdf} & PDF & 1 page, 4 VCs, 4 deans & Institution cross-check \\
+\texttt{MEX4\_Deck.pptx} / \texttt{.pdf} & PPTX+PDF & 2 slides & Project self-description \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Why the numbers had to be recomputed}
+
+Of the 35 columns in the 7-Eleven \texttt{Inventory} sheet, 29 are formulas ---
+\texttt{Total Qty}, \texttt{Stock Value}, \texttt{Gross Margin \%}, \texttt{Days to Expiry},
+\texttt{Expiry Status}, \texttt{Days of Cover}, \texttt{Item Status}, \texttt{Supplier Name},
+\texttt{Profit/Unit} and others. The workbook was generated programmatically and never opened
+in Excel, so no cached values exist for any of them. Reading the file with
+\texttt{data\_only=True} returns empty cells for all 29 columns, which means the
+\texttt{Dashboard}, \texttt{Categories}, \texttt{Sales Analysis}, \texttt{Reorder Report} and
+\texttt{Cycle Count} sheets are entirely blank in the shipped file. Every KPI in this report is
+therefore recomputed from base columns using the definitions in the \texttt{Field Guide} sheet:
+
+\begin{align*}
+\text{Total Qty} &= \text{Shelf Qty} + \text{Stockroom Qty} \\
+\text{Stock Value} &= \text{Total Qty} \times \text{Unit Cost} \\
+\text{Gross Margin \%} &= (\text{Unit Price} - \text{Unit Cost}) / \text{Unit Price} \\
+\text{Days to Expiry} &= \text{Expiry Date} - 2026\text{-}12\text{-}04 \\
+\text{Days of Cover} &= \text{Total Qty} \div (\text{Units Sold 30d} / 30) \\
+\text{Item Status} &= \begin{cases}
+  \text{Out of Stock} & \text{Total Qty} \le 0 \\
+  \text{Reorder} & \text{Total Qty} \le \text{Reorder Point} \\
+  \text{OK} & \text{otherwise}
+\end{cases}
+\end{align*}
+
+% ================================================================ 3
+\section{Quantitative analysis: 7-Eleven SE7-STORE-001}
+
+The workbook models a 220\,m\textsuperscript{2} flagship in San Juan, Metro Manila, operating
+24/7, with 24 suppliers and 241 brands across 14 categories and 70 sub-categories.
+
+\begin{center}
+\begin{tabular}{@{}l r l@{}}
+\toprule
+\rowcolor{shade}\bfseries Metric & \bfseries Value & \bfseries Note \\
+\midrule
+SKUs on file & 1{,}555 & 1{,}510 active, 45 discontinued \\
+Units on hand & 77{,}609 & 49.9 units per SKU on average \\
+Stock value at cost & \php{2{,}727{,}742.23} & retail value \php{4{,}102{,}995.37} \\
+30-day revenue & \php{4{,}002{,}579.84} & \php{133{,}419} per day \\
+30-day units sold & 74{,}513 & 2{,}484 units per day \\
+Average gross margin & 33.63\% & 33.48\% revenue-weighted \\
+Annual stock turns & 11.71$\times$ & 30.7 days of supply at cost \\
+SKUs delivering 80\% of revenue & 658 & 42.3\% of the catalogue \\
+Median days of cover & 30.5 & --- \\
+\midrule
+Expired SKUs & 66 & \php{106{,}617.58} at cost \\
+Expiring within 7 days & 247 & 15.9\% of the catalogue \\
+Expiring within 30 days & 330 & \php{420{,}274.39} at cost \\
+Out of stock & 1 & --- \\
+At or below reorder point & 27 & \php{79{,}954.20} to replenish \\
+Zero sales in 30 days & 24 & \php{37{,}441.67} at cost \\
+Shelf capacity violations & 0 & \texttt{Shelf Qty} never exceeds \texttt{Shelf Cap} \\
+VAT-exempt SKUs & 65 & all in Health \& Medicine \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Category mix}
+
+Revenue is shallow rather than top-heavy: the three largest categories carry 38.39\% of
+30-day revenue. Category gross margin is flat at 31--35\% across all fourteen categories ---
+a realism defect discussed in Section~5.
+
+\begin{center}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\rowcolor{shade}\bfseries Category & \bfseries SKUs & \bfseries Revenue 30d (PHP) & \bfseries Share & \bfseries Margin \\
+\midrule
+Beverages        & 295 & 607{,}534.87 & 15.2\% & 34.0\% \\
+Personal Care    & 125 & 482{,}675.57 & 12.1\% & 33.0\% \\
+Household        &  95 & 446{,}250.15 & 11.2\% & 33.0\% \\
+Ready-to-Eat     & 140 & 418{,}755.88 & 10.5\% & 34.0\% \\
+Snacks           & 230 & 409{,}847.09 & 10.2\% & 34.0\% \\
+Groceries        & 145 & 364{,}297.97 &  9.1\% & 34.0\% \\
+Health \& Medicine & 65 & 271{,}297.56 &  6.8\% & 33.0\% \\
+Tobacco \& Vape  &  40 & 270{,}995.04 &  6.8\% & 31.0\% \\
+Bakery           & 130 & 245{,}380.18 &  6.1\% & 34.0\% \\
+Miscellaneous    &  75 & 202{,}715.03 &  5.1\% & 33.0\% \\
+Refrigerated     &  85 & 110{,}182.78 &  2.8\% & 34.0\% \\
+Frozen           &  70 & 100{,}482.02 &  2.5\% & 35.0\% \\
+Fresh Produce    &  40 &  40{,}604.81 &  1.0\% & 33.0\% \\
+Hot Foods        &  20 &  31{,}560.89 &  0.8\% & 33.0\% \\
+\midrule
+\textbf{Total}   & \textbf{1{,}555} & \textbf{4{,}002{,}579.84} & \textbf{100.0\%} & \textbf{33.6\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Where the inventory leaks}
+
+The expiry picture is the sharpest operational signal in the corpus. Sixty-six SKUs are
+already past their expiry date while still carrying \php{106{,}618} of stock value, and a
+further 247 expire within a week --- 2.4 times the expired count. Because the leak is growing
+faster than it is being cleared, a markdown pass on the seven-day cohort is the highest-value
+action available from this data. A second, quieter leak is the 24 SKUs with zero sales in
+30 days, concentrated in chilled and frozen lines where the cold-chain cost keeps accruing
+against no revenue.
+
+% ================================================================ 4
+\section{Comparator: Mighty Mart}
+
+Mighty Mart claims 1{,}395 SKUs, of which 1{,}116 are shared with 7-Eleven --- an overlap
+share of exactly 80.0\%. That claim checks out two independent ways: the workbook's own
+\texttt{Shared with 7-Eleven} flag counts 1{,}116 rows, and a product-name intersection
+between the two files returns the same 1{,}116 names. All 1{,}116 shared SKUs also carry
+identical category, storage type and sub-category, and the 57 sub-categories Mighty Mart has
+that 7-Eleven does not come entirely from its 279 exclusive SKUs. This is a well-built join.
+
+\begin{center}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\rowcolor{shade}\bfseries Field & \bfseries 7-Eleven & \bfseries Mighty Mart \\
+\midrule
+SKUs & 1{,}555 & 1{,}395 \\
+Units on hand & 77{,}609 & 101{,}345 \\
+Stock value at cost & \php{2{,}727{,}742} & \php{3{,}681{,}388} \\
+Revenue 30d & \php{4{,}002{,}580} & \php{6{,}862{,}231} \\
+Gross margin (average) & 33.63\% & 32.92\% \\
+Gross margin (weighted) & 33.48\% & 33.14\% \\
+Annual turns & 11.71$\times$ & 14.95$\times$ \\
+Days of supply & 30.7 & 24.1 \\
+Expired SKUs & 66 & 0 \\
+Zero-sales SKUs & 24 & 0 \\
+Out of stock & 1 & 0 \\
+At or below reorder & 27 & 3 \\
+VAT-exempt SKUs & 65 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The comparator is too clean to be believed. Zero expired stock, zero dead SKUs, zero
+stock-outs and three reorder lines describe a store that does not exist; real rivals carry the
+same mess as the incumbent. The zero VAT-exempt count is also inconsistent with the shared
+catalogue: 65 Health \& Medicine SKUs are VAT-exempt in the 7-Eleven file and VAT-inclusive in
+the Mighty Mart file, even though they are the same products.
+
+% ================================================================ 5
+\section{Internal consistency audit}
+
+Seventeen checks were run against the corpus. Eleven pass, six fail. The failures cluster in
+generated identifiers and in cross-file joins, not in the arithmetic of the documents.
+
+\begin{center}
+\begin{longtable}{@{}c l l l c@{}}
+\toprule
+\rowcolor{shade}\bfseries \# & \bfseries Check & \bfseries Expected & \bfseries Found & \bfseries Verdict \\
+\midrule
+\endhead
+ 1 & Directory island totals & 48 / 26 / 14 = 88 & 48 / 26 / 14 = 88 & \pass \\
+ 2 & Directory 24/7 count & 64 & 64 & \pass \\
+ 3 & Directory average staff & 12.4 & 12.4 & \pass \\
+ 4 & Directory unique codes & 88 & 88, no duplicates & \pass \\
+ 5 & Coordinates inside PH bbox & lat 4.5--21.5, lon 116--127 & 13.7--18.2 / 120.9--126.6 & \pass \\
+ 6 & Curriculum semester totals & 152 units & $20{+}20{+}20{+}20{+}21{+}18{+}18{+}15=152$ & \pass \\
+ 7 & Curriculum category table & 51 courses / 152 units / 100\% & 51 / 152 / 100.0\% & \pass \\
+ 8 & Mighty Mart overlap & 1{,}116 shared, 80\% & 1{,}116 flagged, 1{,}116 name-matched & \pass \\
+ 9 & Supplier foreign keys & all resolvable & 1{,}555 / 1{,}555 resolve to 24 suppliers & \pass \\
+10 & Barcode uniqueness & no duplicates & 0 duplicates within or across files & \pass \\
+11 & Branch 007 traceability & workbook $=$ directory & 7 of 7 fields match & \pass \\
+\midrule
+12 & EAN-13 validity (7-Eleven) & 13 digits, valid check digit & 14 digits, 0 / 1{,}555 valid & \fail \\
+13 & EAN-13 validity (Mighty Mart) & 13 digits, valid check digit & 146 / 1{,}395 valid (10.5\%) & \fail \\
+14 & Daily trend vs SKU totals & equal & 31{,}468 vs 74{,}513 (2.37$\times$) & \fail \\
+15 & VAT class on shared SKUs & identical & 50 of 1{,}116 disagree & \fail \\
+16 & Sub-category count & Field Guide says 69 & 70 present & \fail \\
+17 & SKU code format & \texttt{SE7-XXXX-NNNN} & 15 malformed (\texttt{SE7-TOE--14xx}) & \fail \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\subsection{The traceability chain that does hold}
+
+The strongest single result in the audit is that the 7-Eleven workbook is a genuine
+projection of the branch directory. The \texttt{Store Info} sheet names its source branch;
+re-parsing the DOCX confirms every field:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}X X c@{}}
+\toprule
+\rowcolor{shade}\bfseries Claim in workbook & \bfseries Re-derived from the DOCX & \\
+\midrule
+Branch 007, 7-Eleven San Juan Corner [PHB-5524] & Branch 007, 7-Eleven San Juan Corner [PHB-5524] & \textcolor{good}{\textbf{MATCH}} \\
+70 Aguinaldo Hwy., Brgy.\ San Antonio, San Juan & 70 Aguinaldo Hwy., Barangay San Antonio, San Juan & \textcolor{good}{\textbf{MATCH}} \\
+Flagship 220\,m\textsuperscript{2}, staff 18, 4 POS lanes & Flagship (220\,m\textsuperscript{2}), staff 18, POS lanes 4 & \textcolor{good}{\textbf{MATCH}} \\
+Opened 2022-08-23, classification C & Opened: 2022-08-23, classification C & \textcolor{good}{\textbf{MATCH}} \\
+``Biggest branch in Luzon'' (tied at 220\,m\textsuperscript{2}) & 4 Luzon branches at 220\,m\textsuperscript{2}; \#007 has the most staff and POS lanes & \textcolor{good}{\textbf{MATCH}} \\
+Metro Manila / Luzon (48 Luzon branches) & Region / Island: Metro Manila / Luzon; directory totals 48 Luzon & \textcolor{good}{\textbf{MATCH}} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent One defect is inherited rather than introduced: a San Juan, Metro Manila store is
+listed as served by ``DC Visayas --- Mandaue, Cebu''. The directory says it, and the workbook
+faithfully copies it. A Metro Manila store supplied from Cebu is a 570\,km cold-chain
+assignment.
+
+\subsection{The largest realism defect}
+
+Brand, supplier and barcode appear to be generated independently per row, so nothing enforces
+that the brand on the label belongs to the supplier on the purchase order. Thirty-five
+brand-to-supplier rules were checked against public brand ownership; 28 are violated.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\rowcolor{shade}\bfseries Brand in product name & \bfseries Real owner & \bfseries Supplier actually assigned in the workbook \\
+\midrule
+Coca-Cola & Coca-Cola (CCBPI / CCEAPI) & Pepsi-Cola Products 3, Nestl\'e 2, Wilkins/Nestl\'e 2 \\
+Pepsi & PepsiCo (PCPPI) & URC 4, PCPPI 2, Coca-Cola Beverages 1 \\
+Lucky Me! & Monde Nissin & Monde Nissin 6, CDO 4, Central Kitchen 3 \\
+Piattos & URC (Jack `n Jill) & Monde Nissin 3, Nestl\'e 2, PCPPI 1 \\
+Palmolive & Colgate-Palmolive & P\&G/Duracell 4, Unilever 3, Colgate 3 \\
+Safeguard & Procter \& Gamble & Colgate 2, Unilever 1, P\&G 1 \\
+Lysol & Reckitt & P\&G/Duracell 5, Unilever 3, P\&G 2 \\
+Mr.\ Muscle / Baygon & SC Johnson & Unilever 3, P\&G/Duracell 2 \\
+Gardenia & Gardenia Bakeries (QAF) & Monde Nissin 9, Central Kitchen 4, Gardenia 3 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ================================================================ 6
+\section{Public-source verification}
+
+Each realism claim was matched to a primary source. Verdicts are stated explicitly; where a
+claim is plausible but not directly verifiable, it is marked as such.
+
+\subsection{Store network and retail economics}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}X X l@{}}
+\toprule
+\rowcolor{shade}\bfseries Assertion in corpus & \bfseries Public source & \bfseries Verdict \\
+\midrule
+88 branches in the directory &
+Philippine Seven Corporation opened its 5{,}000th store, 7-Eleven Legacy 5000 in Lapu-Lapu
+City, Cebu, on 5 December 2026 (Philstar) &
+\textcolor{amber}{\textbf{DIVERGENT}}: 88 is 1.76\% of the real network \\
+\addlinespace
+54.5\% of branches in Luzon &
+PSC: the 4{,}000th store opened in Pasay in 2024, and 2026 marked ``the very first time we
+celebrate a thousand-store milestone outside of Luzon'' --- so Luzon is roughly 80\% &
+\textcolor{amber}{\textbf{DIVERGENT}} \\
+\addlinespace
+Average gross margin 33.63\% &
+PSC gross margin: 34.21\% (FY2024), 34.20\% (FY2025), 34.00\% (TTM Sep 2026) &
+\textcolor{good}{\textbf{CONGRUENT}} within 0.6--0.7 pp \\
+\addlinespace
+Stock turns 11.7$\times$, 30.7 days cover &
+Convenience-retail norm of 10--15 turns per year &
+\textcolor{good}{\textbf{CONGRUENT}} \\
+\addlinespace
+\php{133{,}419} per day = \php{48.7}M per year retail &
+PSC TTM revenue \php{108{,}621}M over roughly 5{,}000 stores = \php{21.7}M per store per year
+reported; retail-equivalent near \php{31}M &
+\textcolor{accent}{\textbf{PLAUSIBLE}} at the high end for a 220\,m\textsuperscript{2} flagship \\
+\addlinespace
+PHP, VAT-inclusive at 12\% &
+BIR Revenue Memorandum Circular No.\ 126-2024: VAT is twelve percent (12\%) &
+\textcolor{good}{\textbf{VERIFIED}} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Identifiers}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}X X l@{}}
+\toprule
+\rowcolor{shade}\bfseries Check & \bfseries Public standard & \bfseries Result \\
+\midrule
+EAN-13 length & GS1 EAN-13 is 13 digits (ISO/IEC 15420) &
+\textcolor{alert}{\textbf{FAIL}}: all 1{,}555 codes are 14 digits \\
+\addlinespace
+Check-digit validity & GS1 mod-10, weights 3 and 1 &
+\textcolor{alert}{\textbf{FAIL}}: 0 / 1{,}555 valid as EAN-13; 140 / 1{,}555 valid as GTIN-14 \\
+\addlinespace
+GS1 prefix 480 = Philippines & GS1 prefix register (480 PH, 481 BY, 482 UA, 484 MD, 487 KZ) &
+\textcolor{good}{\textbf{PASS}} for 7-Eleven: 100\% prefix 480 \\
+\addlinespace
+Mighty Mart prefixes & Same register &
+\textcolor{alert}{\textbf{FAIL}}: 9 of 10 prefixes used are not Philippine (481, 482, 483, 484,
+485, 486, 487, 488, 489) \\
+\addlinespace
+Contact e-mail domains & RFC 2606 reserves \texttt{example.com} &
+\textcolor{good}{\textbf{PASS}}: all 88 branches use \texttt{*.example.com} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Brand and corporate ownership}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}X X l@{}}
+\toprule
+\rowcolor{shade}\bfseries Claim & \bfseries Public source & \bfseries Verdict \\
+\midrule
+Pepsi bottler in the Philippines & Pepsi-Cola Products Philippines, Inc.\ is ``the exclusive
+manufacturer of PepsiCo beverages in the Philippines'' (pepsiphilippines.com) &
+\textcolor{alert}{\textbf{FAIL}}: Pepsi SKUs mostly map to URC \\
+\addlinespace
+Coca-Cola bottler & Coca-Cola Beverages Philippines / Coca-Cola Europacific Aboitiz Philippines
+bottles Coca-Cola & \textcolor{alert}{\textbf{FAIL}}: Coca-Cola SKUs map to PCPPI and Nestl\'e \\
+\addlinespace
+Jack `n Jill ownership & URC: Jack `n Jill is URC's snack megabrand (urc.com.ph) &
+\textcolor{alert}{\textbf{FAIL}}: Piattos maps to Monde Nissin \\
+\addlinespace
+``Purefoods-Hormel'' as a 2026 supplier & San Miguel consolidated its food businesses into San
+Miguel Foods / SMFB in 2018 (sanmiguelfoods.com; GMA News, 6 Apr 2018) &
+\stale\ entity naming is outdated \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Academic documents}
+
+The University of Applied Intelligence does not exist and BS Applied Intelligence is not a
+CHED-recognised program title --- both facts are disclosed on every page of the PDFs, so this
+is honest fiction rather than a false claim. Structurally, however, the documents are sound.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}X X l@{}}
+\toprule
+\rowcolor{shade}\bfseries Structural claim & \bfseries Philippine practice & \bfseries Verdict \\
+\midrule
+152 units over 8 semesters, no summer term & Within the normal four-year range &
+\textcolor{accent}{\textbf{PLAUSIBLE}} \\
+\addlinespace
+4 PE courses $\times$ 2 units = 8 units & CHED requires four PE courses in a baccalaureate
+program & \textcolor{good}{\textbf{CONGRUENT}} \\
+\addlinespace
+2 NSTP courses $\times$ 3 units = 6 units & RA 9163: NSTP is a graduation requirement for all
+baccalaureate courses (lawphil.net) & \textcolor{good}{\textbf{CONGRUENT}} \\
+\addlinespace
+AI 405 internship, at least 240 hours & Typical CHED internship floor for computing programs &
+\textcolor{accent}{\textbf{PLAUSIBLE}} \\
+\addlinespace
+AI 307 AI Ethics, Safety and Governance & CHED Memorandum Order No.\ 21 (2026) national
+framework on responsible AI use in HEIs & \textcolor{accent}{\textbf{TIMELY}} \\
+\addlinespace
+Prerequisite chain acyclic & CAP 301 $\leftarrow$ AI 304 $\leftarrow$ AI 204 $\leftarrow$
+CS 201 $\leftarrow$ CS 102 $\leftarrow$ CS 101 & \textcolor{good}{\textbf{VERIFIED}} \\
+\addlinespace
+Institution exists & No CHED record of ``University of Applied Intelligence'' &
+\stale\ fictional, as declared \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The curriculum arithmetic closes exactly. The eight semester totals are 20, 20, 20, 20, 21,
+18, 18 and 15, which sum to 152. The category table reports 51 courses and 152 units with the
+AI prefix carrying 23 courses and 72 units (22 courses at 3 units plus the 6-unit internship),
+and its percentage column sums to 100.0\%. Both the 7-page curriculum and the 2-page flowchart
+agree on the course list.
+
+% ================================================================ 7
+\section{Implications for the grounded-QA exercise}
+
+The corpus is well suited to questions whose ground truth is a row in a file, and poorly
+suited to questions whose ground truth is the world.
+
+\subsection*{Safe to ask}
+\begin{itemize}
+\item Aggregation and ranking: total stock value, top SKUs by units sold, category revenue
+share, ABC concentration.
+\item Operational states: which SKUs are expired, which are below reorder point, what to
+replenish and at what cost.
+\item Multi-hop joins: link a workbook row to a branch profile in the directory, or a Mighty
+Mart SKU to its 7-Eleven counterpart.
+\item Retrieval and citation quality: every answer has a deterministic file-and-location
+provenance, which makes this a fair benchmark for citation accuracy.
+\end{itemize}
+
+\subsection*{Unsafe to ask}
+\begin{itemize}
+\item Brand ownership and supplier attribution. The generated join is wrong in most cases, and
+an agent will cite it confidently.
+\item Barcode or product-identity validation. Ninety-one percent of the codes fail any GS1
+check-digit algorithm.
+\item Store-network scale. Eighty-eight branches against a real network of 5{,}000.
+\item Any question that requires the workbook's own \texttt{Dashboard}, \texttt{Categories} or
+\texttt{Sales Analysis} sheet to have values --- those sheets are empty in the shipped file
+because the formulas were never calculated.
+\end{itemize}
+
+\subsection*{Fixes worth making to the generator}
+\begin{enumerate}
+\item Emit 13-digit EAN-13 codes with correct check digits, drawn from the 480 prefix only.
+\item Derive supplier from a brand$\rightarrow$supplier table instead of assigning it randomly.
+\item Recalculate formulas before saving, or write the computed values alongside them.
+\item Reconcile the daily sales trend with the SKU-level 30-day totals.
+\item Give categories different margins so the assortment has a real cost structure.
+\item Assign distribution centres by region, not by random draw.
+\end{enumerate}
+
+% ================================================================ 8
+\section{Reproducibility}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\rowcolor{shade}\bfseries Artefact & \bfseries Contents \\
+\midrule
+\texttt{build\_metrics.py} & Recomputes every KPI in this report from the two workbooks; writes \texttt{metrics.json} \\
+\texttt{build\_deck.py} & Generates the 14-slide PPTX from \texttt{metrics.json} \\
+\texttt{build\_report.py} & Generates this PDF \\
+\texttt{corpus-verification.html} & Standalone verification findings page \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent All analysis ran offline on the local corpus with no network calls. Web checks were
+performed separately and are cited inline. Report date for all expiry arithmetic is
+2026-12-04, the \texttt{Report Date} declared in both workbooks.
+
+\vspace{0.8cm}
+\begin{center}
+{\color{rule}\rule{0.6\textwidth}{0.6pt}}\\[0.4cm]
+{\small\color{ink} Prepared by BACK-1 for the SONJ4 crew $\cdot$ 5 December 2026}
+\end{center}
+
+\end{document}
