@@ -157,14 +157,15 @@ of stock at cost, \php{4{,}002{,}580} of 30-day revenue, 66 expired SKUs worth
 
 \subsection{Why the numbers had to be recomputed}
 
-Of the 35 columns in the 7-Eleven \texttt{Inventory} sheet, 29 are formulas ---
+Of the 35 columns in the 7-Eleven \texttt{Inventory} sheet, exactly nine are formulas ---
 \texttt{Total Qty}, \texttt{Stock Value}, \texttt{Gross Margin \%}, \texttt{Days to Expiry},
-\texttt{Expiry Status}, \texttt{Days of Cover}, \texttt{Item Status}, \texttt{Supplier Name},
-\texttt{Profit/Unit} and others. The workbook was generated programmatically and never opened
-in Excel, so no cached values exist for any of them. Reading the file with
-\texttt{data\_only=True} returns empty cells for all 29 columns, which means the
-\texttt{Dashboard}, \texttt{Categories}, \texttt{Sales Analysis}, \texttt{Reorder Report} and
-\texttt{Cycle Count} sheets are entirely blank in the shipped file. Every KPI in this report is
+\texttt{Expiry Status}, \texttt{Days of Cover}, \texttt{Item Status}, \texttt{Supplier Name}
+and \texttt{Profit/Unit} --- each occupying 1,555 rows. The workbook was generated
+programmatically and never opened in Excel, so no cached values exist for any of them. Reading the
+file with \texttt{data\_only=True} returns an empty cell for all 13,995 of those formula cells,
+which means the \texttt{Dashboard}, \texttt{Categories}, \texttt{Sales Analysis},
+\texttt{Reorder Report} and \texttt{Cycle Count} sheets carry their labels but no computed values
+in the shipped file. Every KPI in this report is
 therefore recomputed from base columns using the definitions in the \texttt{Field Guide} sheet:
 
 \begin{align*}

@@ -575,7 +575,7 @@
     <p class="sub">Everything quantitative was recomputed from base columns, because the workbooks ship uncalculated formulas.</p>
 
     <h3>1 · Load without trusting cached values</h3>
-    <p>Both workbooks were opened twice: once with <code>data_only=True</code> and once without. Of the 35 columns in the 7-Eleven <code>Inventory</code> sheet, <b>29 are formulas</b> that were never calculated by Excel — so the <code>Dashboard</code>, <code>Categories</code>, <code>Sales Analysis</code>, <code>Reorder Report</code> and <code>Cycle Count</code> sheets are <b>entirely blank</b> in the shipped file. Nothing in this page reads those sheets.</p>
+    <p>Both workbooks were opened twice: once with <code>data_only=True</code> and once without. Of the 35 columns in the 7-Eleven <code>Inventory</code> sheet, <b>exactly nine are formulas</b> — <code>Total Qty</code>, <code>Stock Value (PHP)</code>, <code>Gross Margin %</code>, <code>Days to Expiry</code>, <code>Expiry Status</code>, <code>Days of Cover</code>, <code>Item Status</code>, <code>Supplier Name</code> and <code>Profit/Unit</code> — each spanning 1,555 rows, 13,995 formula cells in all. None were ever calculated by Excel, so every one of them reads back empty. The <code>Dashboard</code>, <code>Categories</code>, <code>Sales Analysis</code>, <code>Reorder Report</code> and <code>Cycle Count</code> sheets keep their labels but carry no computed values in the shipped file. Nothing in this page reads those cells.</p>
 
     <h3>2 · Recompute the derived fields</h3>
     <p class="mono" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;max-width:82ch;overflow-x:auto">
